@@ -1,0 +1,170 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local LP = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+
+if CoreGui:FindFirstChild("QuantumHackUI") then CoreGui.QuantumHackUI:Destroy() end
+if CoreGui:FindFirstChild("NotifyUI") then CoreGui.NotifyUI:Destroy() end
+
+local targetPlayer = nil
+local targetRemote = nil
+local isBombing = false
+local isSelecting = false
+
+-- ================= 赛博朋克 UI 配置 =================
+local Theme = {
+    BgDark = Color3.fromRGB(10, 12, 18),
+    AccentBlue = Color3.fromRGB(0, 200, 255),
+    AccentPurple = Color3.fromRGB(150, 50, 255),
+    AccentCyan = Color3.fromRGB(0, 255, 200),
+    TextWhite = Color3.fromRGB(240, 245, 255),
+    AlertRed = Color3.fromRGB(255, 50, 80)
+}
+
+local gui = Instance.new("ScreenGui"); gui.Name = "QuantumHackUI"; gui.ResetOnSpawn = false; gui.Parent = CoreGui
+local ball = Instance.new("TextButton"); ball.Size = UDim2.new(0, 60, 0, 60); ball.Position = UDim2.new(0, 20, 0.5, -30); ball.BackgroundColor3 = Theme.BgDark; ball.Text = "Q"; ball.TextColor3 = Theme.AccentCyan; ball.Font = Enum.Font.GothamBold; ball.TextSize = 24; ball.Parent = gui
+Instance.new("UICorner", ball).CornerRadius = UDim.new(1, 0)
+局部ballStroke=Instance.new("UIStroke"，ball)；ballStroke.Color=Theme.AccentBlue；ballStroke.Thickness=2
+
+local pnl = Instance.new("Frame"); pnl.Size = UDim2.new(0, 420, 0, 480); pnl.Position = UDim2.new(0.5, -210, 0.5, -240); pnl.BackgroundColor3 = Theme.BgDark; pnl.BackgroundTransparency = 0.1; pnl.Visible = false; pnl.Parent = gui
+Instance.new("UICorner", pnl).CornerRadius = UDim.new(0, 12)
+local pnlStroke = Instance.new("UIStroke", pnl); pnlStroke.Color = Theme.AccentPurple; pnlStroke.Thickness = 2; pnlStroke.Transparency = 0.3
+
+local titleBar = Instance.new("Frame"); titleBar.Size = UDim2.new(1, 0, 0, 45); titleBar.BackgroundTransparency = 1; titleBar.Parent = pnl
+local titleText = Instance.new("TextLabel"); titleText.Size = UDim2.new(1, -60, 1, 0); titleText.Position = UDim2.new(0, 20, 0, 0); titleText.BackgroundTransparency = 1; titleText.Text = "QUANTUM EXECUTION CORE"; titleText.TextColor3 = Theme.AccentCyan; titleText.Font = Enum.Font.GothamBold; titleText.TextSize = 16; titleText.TextXAlignment = Enum.TextXAlignment.Left; titleText.Parent = titleBar
+
+local titleLine = Instance.new("Frame"); titleLine.Size = UDim2.new(1, -40, 0, 2); titleLine.Position = UDim2.new(0, 20, 1, -5); titleLine.BackgroundColor3 = Theme.AccentCyan; titleLine.BorderSizePixel = 0; titleLine.Parent = titleBar
+local lineGradient = Instance.new("UIGradient", titleLine); lineGradient.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 0)})
+
+local clsBtn = Instance.new("TextButton"); clsBtn.Size = UDim2.new(0, 30, 0, 30); clsBtn.Position = UDim2.new(1, -40, 0, 8); clsBtn.BackgroundColor3 = Theme.AlertRed; clsBtn.Text = "×"; clsBtn.TextColor3 = Color3.fromRGB(255, 255, 255); clsBtn.Font = Enum.Font.GothamBold; clsBtn.TextSize = 20; clsBtn.Parent = titleBar
+Instance.new("UICorner", clsBtn).CornerRadius = UDim.new(0, 6)
+clsBtn.MouseButton1Click:Connect(function() pnl.Visible = false end)
+
+local scroll = Instance.new("ScrollingFrame"); scroll.Size = UDim2.new(1, -30, 1, -80); scroll.Position = UDim2.new(0, 15, 0, 60); scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0; scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y; scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.AccentBlue; scroll.Parent = pnl
+Instance.new("UIListLayout", scroll).Padding = UDim.new(0, 10)
+
+local logLabel = Instance.new("TextLabel"); logLabel.Size = UDim2.new(1, -10, 0, 60); logLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0); logLabel.BackgroundTransparency = 0.5; logLabel.Text = " > 系统初始化完成... \n > 等待操作员指令。"; logLabel.TextColor3 = Theme.AccentCyan; logLabel.Font = Enum.Font.Code; logLabel.TextSize = 12; logLabel.TextXAlignment = Enum.TextXAlignment.Left; logLabel.TextYAlignment = Enum.TextYAlignment.Top; logLabel.Parent = scroll
+Instance.new("UICorner", logLabel).CornerRadius = UDim.new(0, 4)
+
+local isManualScrolling = false
+scroll.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then isManualScrolling = true end end)
+UIS.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then isManualScrolling = false end end)
+
+local function addLog(txt)
+    logLabel.Text = logLabel.Text .. "\n > " .. txt
+    if not isManualScrolling then scroll.CanvasPosition = Vector2.new(0, scroll.AbsoluteCanvasSize.Y) end
+end
+
+--=================右下角动画提示=================
+本地notifyGui=Instance.new("ScreenGui")；notifyGui.Name="NotifyUI"；notifyGui.ResetOnSpawn=false；notifyGui.Parent=CoreGui
+本地notifyBox=Instance.new("Frame")；notifyBox.Size=UDim2.new(0，220，0，50)；notifyBox.Position=UDim2.new(1，240，1，-80)；notifyBox.BackgroundColor3=Color3.fromRGB(15，15，15)；notifyBox.Parent=notifyGui
+本地notifyStroke=Instance.new("UIStroke"，notifyBox)；notifyStroke.Color=Color3.fromRGB(255，50，50)
+本地notifyText=Instance.new("TextLabel")；notifyText.Size=UDim2.new(1，0，1，0)；notifyText.BackgroundTransparency=1；notifyText.TextColor3=Color3.fromRGB(255，50，50)；notifyText.Font=Enum。Font.GothamBold；notifyText.TextSize=13；notifyText.Parent=notifyBox
+
+本地函数showNotify(text，isSuccess)
+如果是成功，则notifyText.TextColor3=Color3.fromRGB(0，255，0)；notifyStroke.Color=Color3.fromRGB(0，255，0)
+else notifyText.TextColor3=Color3.fromRGB(255，50，50)；notifyStroke.Color=Color3.fromRGB(255，50，50)结束
+notifyText.Text=text
+TweenService：创建(notifyBox，TweenInfo.new(0.3，Enum.EasingStyle.Quad，Enum.EasingDirection.Out)，{Position=UDim2.new(1，-240，1，-80)})：播放()
+任务.延迟(2，函数()TweenService：创建(notifyBox，TweenInfo.new(0.3，Enum.EasingStyle.Quad，Enum.EasingDirection.In)，{位置=UDim2.new(1，240，1，-80)})：播放()结束)
+结束
+
+--=================按钮生成器=================
+本地函数CreateSciFiButton(文本，c1，c2，回调)
+本地btn=Instance.new("TextButton")；btn。size=UDim2.new(1，0，0，38)；btn.BackgroundColor3=Theme.BgDark；btn.text=""；btn.AutoButtonColor=false；btn.父代=滚动
+Instance.new("UICorner"，btn).CornerRadius=UDim.new(0，6)
+局部渐变=Instance.new("UIGradient"，btn)；渐变.Color=ColorSequence.New({ColorSequenceKeypoint.New(0，C1)，ColorSequenceKeypoint.new(1，c2)})；渐变.Rotation=45；渐变.透明度=NumberSequence。新建({NumberSequenceKeypoint.New(0，0.7)，NumberSequenceKeypoint.new(1，0.9)})
+局部stroke=Instance.new("UIStroke"，btn)；stroke。color=Theme.AccentCyan；stroke。厚度=1；笔触。透明度=0.6；笔触。ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+本地txtLabel=Instance.new("TextLabel")；txtLabel.Size=UDim2.new(1，-10，1，0)；txtLabel.Position=UDim2.new(0，10，0，0)；txtLabel.BackgroundTransparency=1；txtLabel.Text=text；txtLabel.TextColor3=Theme.TextWhite；txtLabel.Font=Enum。Font.GothamBold；txtLabel.TextSize=13；txtLabel.TextXAlignment=枚举.TextXAlignment.Left；txtLabel.Parent=btn
+
+btn.MouseButton1Click:Connect(函数()
+TweenService：创建(stroke，TweenInfo.new(0.1)，{Color=Theme.AlertRed，Transparency=0})：播放()
+任务.延迟(0.2，函数()TweenService：创建(笔划，TweenInfo.new(0.3)，{Color=Theme.AccentCyan，Transparency=0.6})：播放()结束)
+pcall(回拨)
+结束)
+返回btn
+结束
+
+--=================核心逻辑=================
+CreateSciFiButton("01//SCAN REPOSITORY(扫描漏洞)"，Theme.AccentBlue，Theme.AccentPurple，function()
+addLog("正在解析量子网络节点...")
+for_，o成对(RS:GetDescendants())do
+如果o:Isa("RemoteEvent")和(string.find(string.lower(o.Name)，"color")或string.find(string.lower(o.Name)，"damage")或string.find(string.lower(o.Name)，"prompt")，则
+targetRemote=o
+addLog("目标锁定："..o.Name)
+打破
+结束
+结束
+结束)
+
+CreateSciFiButton("02//TARGET ACQUISITION(选择玩家)"，Theme.AccentPurple，Theme.AccentCyan，function()
+isSelecting=不isSelecting
+如果isSelecting，则添加日志("扫描射线已开启，请点击模型...")结束
+结束)
+
+UIS.InputBegan:Connect(函数(输入)
+如果不是isSelecting，则返回end
+如果输入。UserInputType==Enum.UserInputType.MouseButton1或输入。UserInputType==Enum.UserInputType.Touch，然后
+本地鼠标=LP:GetMouse()
+如果鼠标.目标，则
+本地模型=老鼠。目标：FindFirstAncestorOfClass("模型")
+本地plr=玩家：GetPlayerFromCharacter(模型)
+如果plr和plr~=LP，则
+TargetPlayer=plr
+isSelecting=false
+本地玩家=游戏：GetService(“玩家”)
+结束
+结束
+结束
+结束)
+
+isSelecting=false
+如果不是TargetPlayer或targetRemote，则添加日志("错误：缺失锁定目标或漏洞接口！")；返回端
+    
+isBombing=非isBombing
+如果isBombing，则
+        addLog(">>> 开启数据洪流！")
+task.spawn(函数()
+while isBombing do
+如果TargetPlayer和targetPlayer.Parent，则
+pcall(函数()targetRemote:FireServer(TargetPlayer)。性格)结束)
+pcall(函数()targetRemote:FireServer(TargetPlayer)结束)
+其他
+如果isBombing，则
+isBombing=false
+addLog(“目标状态：已断开连接(目标已卡出)")
+已成功卡出!
+isSelecting=false
+打破
+结束
+task.wait(0.05)
+结束
+如果TargetPlayer和targetPlayer.Parent不是Bombing，则
+addLog(“目标状态：活动(目标存活)")
+                showNotify("目标存活，并未卡出", false)
+结束
+结束)
+其他
+        addLog(">>> 数据洪流已终止。")
+结束
+结束)
+
+CreateSciFiButton("04//PURGE LOGS(清空日志)"，Theme.AccentCyan，Theme.AccentBlue，function()
+    logLabel.Text = " > 系统日志已重置。"
+结束)
+
+-- 悬浮球拖拽
+ball.Mouse按钮1单击：连接(函数()
+pnl.Visible=非pnl.Visible
+如果pnl.visible，则
+pnl.Size=UDim2.new(0，0，0，0)
+TweenService：创建(pnl，TweenInfo.new(0.3，枚举.EasingStyle.Back，枚举.EasingDirection.Out)，{Size=UDim2.new(0，420，0，480)})：播放()
+结束
+结束)
+
+局部拖动、开始位置、ballPos
+ball.InputBegan：连接(如果i.UserInputType==Enum.UserInputType.Touch或我。UserInputType==枚举。UserInputType。鼠标按钮1，然后拖动=true；startpos=i.Pos；ballPos=ball.Pos结束)
+UIS.InputChanged：连接(功能(i)如果拖动和(i.UserInputType==枚举.UserInputType.Touch或我.UserInputType==枚举。UserInputType。鼠标移动)则局部增量=我。位置-起点位置；焊球。位置=UDim2。新(焊球位置X。天平，ballPos.X。offset+delta.X，ballPos.Y。天平，ballPos.Y。offset+delta.Y)结束)
+UIS.InputEnded：连接(函数(i)如果i.UserInputType==Enum.UserInputType.Touch或我。UserInputType==枚举。UserInputType。鼠标按钮1然后拖动=假结束结束)
